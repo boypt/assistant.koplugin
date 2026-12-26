@@ -223,6 +223,47 @@ local tests = {
         assert.equal("http://localhost:8080", host)
     end),
 
+    test("extractRepoFromUrl: keeps a proxy/mirror prefix wrapping the codeload URL", function()
+        -- Regression: a proxy prefix made the old scheme://authority/owner/repo
+        -- match fail, so otaUpgrade silently fell back to the default host/repo
+        -- while the dialog displayed the configured URL verbatim.
+        local repo, host = updater.extractRepoFromUrl(
+            "https://ghfast.top/https://codeload.github.com/other/fork")
+        assert.equal("other/fork", repo)
+        assert.equal("https://ghfast.top/https://codeload.github.com", host)
+        assert.equal("https://ghfast.top/https://codeload.github.com/other/fork",
+            host .. "/" .. repo)
+
+        repo, host = updater.extractRepoFromUrl("https://mirror.example.com/codeload/owner/repo")
+        assert.equal("owner/repo", repo)
+        assert.equal("https://mirror.example.com/codeload", host)
+
+        repo, host = updater.extractRepoFromUrl(
+            "https://gh-fast.top/codeload.github.com/omer-faruq/assistant.koplugin")
+        assert.equal("omer-faruq/assistant.koplugin", repo)
+        assert.equal("https://gh-fast.top/codeload.github.com/omer-faruq/assistant.koplugin",
+            host .. "/" .. repo)
+    end),
+
+    test("extractRepoFromUrl: tolerates github.com, .git, full archive and scheme-less forms", function()
+        local repo, host = updater.extractRepoFromUrl("https://github.com/owner/repo")
+        assert.equal("owner/repo", repo)
+        assert.equal("https://codeload.github.com", host)
+
+        repo, host = updater.extractRepoFromUrl("https://github.com/owner/repo.git/")
+        assert.equal("owner/repo", repo)
+        assert.equal("https://codeload.github.com", host)
+
+        repo, host = updater.extractRepoFromUrl(
+            "https://codeload.github.com/owner/repo/zip/refs/heads/main")
+        assert.equal("owner/repo", repo)
+        assert.equal("https://codeload.github.com", host)
+
+        repo, host = updater.extractRepoFromUrl("codeload.github.com/owner/repo")
+        assert.equal("owner/repo", repo)
+        assert.equal("https://codeload.github.com", host)
+    end),
+
     test("extractRepoFromUrl: unparseable input yields nil", function()
         local repo, host = updater.extractRepoFromUrl(nil)
         assert.isTrue(repo == nil and host == nil)

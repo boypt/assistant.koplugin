@@ -39,15 +39,27 @@ local function split_literal(text, sep)
     end
 end
 
---- Split a codeload base URL into its repository and host parts.
---- @param url string|nil URL like "https://codeload.github.com/user/repo"
---- @return string|nil repo "user/repo", or nil when unparseable
---- @return string|nil host "scheme://authority", or nil when unparseable
+--- Split an OTA base URL into repository and prefix.
+--- @param url string|nil base URL, e.g. "https://codeload.github.com/user/repo"
+--- @return string|nil repo final two path segments ("user/repo")
+--- @return string|nil host prefix before the final two segments
 local function extractRepoFromUrl(url)
     if type(url) ~= "string" then return nil, nil end
-    local s = trim(url):gsub("/+$", "")
-    local host, owner, repo = s:match("^(%a[%w+.-]*://[^/]+)/([^/]+)/([^/]+)$")
+    local s = trim(url):gsub("/+$", ""):gsub("[?#].*$", "")
+    -- Tolerate a full archive or web URL pasted instead of the bare prefix.
+    s = s:gsub("/zip/refs/.*$", ""):gsub("/tree/.*$", ""):gsub("%.zip$", "")
+    local host, owner, repo = s:match("^(%a[%w+.-]*://.+)/([^/]+)/([^/]+)$")
+    if not host then
+        -- Scheme-less "codeload.github.com/user/repo" (domain must contain a dot).
+        local h, o, r = s:match("^([^/]+)/([^/]+)/([^/]+)$")
+        if h and h:find(".", 1, true) then host, owner, repo = "https://" .. h, o, r end
+    end
     if not host or owner == "" or repo == "" then return nil, nil end
+    repo = repo:gsub("%.git$", "")
+    if repo == "" then return nil, nil end
+    -- A plain github.com repo URL is not a codeload base; map it onto one.
+    host = host:gsub("://www%.github%.com$", "://codeload.github.com")
+        :gsub("://github%.com$", "://codeload.github.com")
     return owner .. "/" .. repo, host
 end
 
