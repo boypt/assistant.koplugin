@@ -238,6 +238,14 @@ check("runPrompt appends its answer through the shared query path",
         and rendered_history[#rendered_history].content == query_result
         and query_calls[#query_calls].title == rendered_title)
 
+local query_count_before_historical = #query_calls
+assistant_dialog:runPrompt("selected\npassage", "historical_context")
+local historical_query = query_calls[query_count_before_historical + 1]
+check("Historical Context prefetches the original selected passage",
+    historical_query ~= nil
+        and historical_query.options.prefetch_book_search_query == "selected\npassage"
+        and historical_query.options.use_book_tools == true)
+
 assistant_dialog._showResultViewer = original_show_result_viewer
 settings_store.use_websearch = "builtin"
 query_result = "follow-up answer"

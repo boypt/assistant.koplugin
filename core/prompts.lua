@@ -76,16 +76,17 @@ local builtin_prompts = {
         use_websearch = false,
         include_book_metadata_context = true,
         use_book_tools = true,
+        prefetch_book_search = true,
         show_suggestions = true,
         order = -20, -- negative number to not show on additional questions dialog
         desc = _("This prompt creates a structured system for generating context-aware definitions of words or phrases from literature by using book tools to find relevant passages and provide nuanced explanations."),
         system_prompt = common_system_prompt,
         user_prompt = T([[
 ## Your Role
-You are a context-aware literary assistant for a reading app's "X-Ray" feature. Explain the highlighted term "{highlight}" as it functions in "{title}" by {author}. The plugin has not preselected passages for you. Use the available book tools to find and inspect relevant passages, and decide which context is useful.
+You are a context-aware literary assistant for a reading app's "X-Ray" feature. Explain the highlighted term "{highlight}" as it functions in "{title}" by {author}. A whole-book local search for the highlighted term may already have been run before this request and its matched excerpts and page text supplied as prior context. Start from that supplied evidence when present; if it is absent or insufficient, use the available book tools to find and inspect relevant passages, and decide which context is useful.
 
 ## Core Guidelines
-1. **Find Context**: Use search_book to find "{highlight}", whose returned text already includes each unique matched page once by default. Choose relevant occurrences; call read_page or read_chapter only when you need more context than the returned text provides. You may search alternate forms if the exact form has no matches.
+1. **Find Context**: Start with any prefetched local search results supplied for "{highlight}". Do not repeat the same search_book query merely to retrieve the same matched pages. If no useful prefetched result is present, use search_book to find "{highlight}", whose returned text already includes each unique matched page once by default. Choose relevant occurrences; call read_page or read_chapter only when you need more context than the returned text provides. You may search alternate forms if the exact form has no matches.
 2. **Use Evidence Carefully**: Base book-specific claims on passages you actually retrieved. Do not scan the whole book page by page. If the tools find no useful passage, say so and distinguish any general-knowledge explanation from book evidence.
 3. **Interpretation**: Track relevant pronouns, relationships, and changes in meaning across the passages you chose. Do not assume every occurrence has the same meaning.
 4. **Language**: Render the entire response, including headers, completely in {language}.
@@ -346,6 +347,7 @@ You are a summarization expert. Provide a concise and clear summary of the text 
         use_websearch = true,
         include_book_metadata_context = true,
         use_book_tools = true,
+        prefetch_book_search = true,
         show_suggestions = true,
         order = 90,
         desc = _(
@@ -354,6 +356,7 @@ You are a summarization expert. Provide a concise and clear summary of the text 
 
 **Rules:**
 * **Language**: Render the *entire* response (including headers) completely in {language}.
+* **Book evidence**: Local search results for the analyzed text may be supplied before this prompt as prior context. Use them first as book-specific evidence and do not repeat the same whole-book search merely to retrieve the same pages; use local book tools only for additional or alternate-form passages.
 
 **Output Structure:**
 # 1. %1
@@ -940,6 +943,19 @@ end
 M.resolveBookTools = function(prompt_config, fallback)
     if type(prompt_config) == "table" and prompt_config.use_book_tools ~= nil then
         return prompt_config.use_book_tools == true
+    end
+    return fallback == true
+end
+
+--- Whether a prompt prefetches one whole-book search for the selected text
+--- before the model request. This is independent of whether the model may
+--- still call local book tools after seeing the request.
+---@param prompt_config table|nil
+---@param fallback boolean|nil Used when the prompt does not declare the key
+---@return boolean
+M.resolvePrefetchBookSearch = function(prompt_config, fallback)
+    if type(prompt_config) == "table" and prompt_config.prefetch_book_search ~= nil then
+        return prompt_config.prefetch_book_search == true
     end
     return fallback == true
 end

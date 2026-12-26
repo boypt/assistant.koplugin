@@ -123,6 +123,8 @@ local tests = {
             "Term X-Ray viewer must accept follow-up questions")
         assert.isTrue(ASUtils.get_attr(calls[1].history[#calls[1].history],
             "show_suggestions"))
+        assert.equal(calls[1].options.prefetch_book_search_query, "Ring",
+            "Term X-Ray must prefetch a whole-book search for the selected term")
         assert.isTrue(viewer.text:find("Explain its role?", 1, true) ~= nil,
             "enabled suggestions must appear in the result")
 
@@ -130,6 +132,8 @@ local tests = {
         assert.equal(#calls, 2, "submitting a follow-up must query again")
         assert.equal(calls[2].options.use_book_tools, true,
             "follow-up requests must retain local book tools")
+        assert.equal(calls[2].options.prefetch_book_search_query, nil,
+            "follow-ups must not repeat the initial prefetch")
         assert.equal(calls[2].history[#calls[2].history - 1].content,
             "Why does it matter?")
         assert.isTrue(viewer.text:find("It shapes the character", 1, true) ~= nil,
@@ -143,6 +147,8 @@ local tests = {
             "ordinary Dictionary results must not expose follow-up submission")
         assert.isTrue(calls[1].options.use_book_tools,
             "ordinary Dictionary requests must be able to retrieve local passages")
+        assert.equal(calls[1].options.prefetch_book_search_query, nil,
+            "ordinary Dictionary must not prefetch the selected term")
         local prompt = calls[1].history[#calls[1].history - 1].content
         assert.matches(prompt, "Ring", "the selected term must remain available to the model")
         assert.isFalse(ASUtils.get_attr(calls[1].history[#calls[1].history],

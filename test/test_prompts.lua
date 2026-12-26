@@ -87,6 +87,25 @@ local tests = {
         assert.isTrue(M.resolveBookTools(merged.explain, false))
     end),
 
+    test("resolvePrefetchBookSearch: selected-text prompts opt in independently", function()
+        assert.isTrue(M.resolvePrefetchBookSearch({ prefetch_book_search = true }, false))
+        assert.isFalse(M.resolvePrefetchBookSearch({ prefetch_book_search = false }, true))
+        assert.isTrue(M.resolvePrefetchBookSearch({}, true))
+        assert.isFalse(M.resolvePrefetchBookSearch({}, false))
+        assert.isFalse(M.resolvePrefetchBookSearch(nil, nil))
+        local merged = M.getMergedPrompts(nil)
+        assert.isTrue(M.resolvePrefetchBookSearch(merged.term_xray, false))
+        assert.isTrue(M.resolvePrefetchBookSearch(merged.historical_context, false))
+        assert.isFalse(M.resolvePrefetchBookSearch(merged.dictionary, false))
+        assert.isFalse(M.resolvePrefetchBookSearch(merged.explain, false))
+        local overridden = M.getMergedPrompts({
+            term_xray = { prefetch_book_search = false },
+            historical_context = { prefetch_book_search = false },
+        })
+        assert.isFalse(M.resolvePrefetchBookSearch(overridden.term_xray, true))
+        assert.isFalse(M.resolvePrefetchBookSearch(overridden.historical_context, true))
+    end),
+
     test("getMergedPrompts: each call uses the supplied configuration", function()
         local first = M.getMergedPrompts({ explain = { text = "First label" } })
         local second = M.getMergedPrompts({ explain = { text = "Second label" } })

@@ -96,8 +96,9 @@ local function showDictionaryDialog(assistant, highlightedText, message_history,
         })
     end
 
-    -- Both dictionary modes let the model retrieve relevant passages through
-    -- the bounded local book tools rather than preloading surrounding text.
+    -- Ordinary Dictionary lets the model retrieve relevant passages through
+    -- the bounded local book tools. Term X-Ray additionally prefetches one
+    -- whole-book search for the selected term in the querier.
     local dict_language = assistant.settings:readSetting("dict_language") or assistant.ui_language
 
     -- Get book information (shared by both branches)
@@ -163,6 +164,9 @@ local function showDictionaryDialog(assistant, highlightedText, message_history,
     -- back to the global setting when no explicit override is given.
     local query_options = {
         use_book_tools = true,
+        prefetch_book_search_query = is_term_xray
+            and Prompts.resolvePrefetchBookSearch(prompt_config, false)
+            and highlightedText or nil,
         include_book_metadata_context = is_term_xray
             and assistant.settings:readSetting("prepend_book_metadata", true) or false,
         book_toc_up_to_current_position = is_term_xray,

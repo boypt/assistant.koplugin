@@ -201,6 +201,73 @@ local tests = {
         assert.isTrue(seeded, "handler history should carry the seeded metadata context")
     end),
 
+    test("prefetched book search seeds the first handler request only", function()
+        local queries = {}
+        local handler = newHandler({ "Answer", "Answer 2" }, queries)
+        local search_queries = {}
+        local ui = {
+            paging = true,
+            view = { state = { page = 2 } },
+            document = {
+                info = { has_pages = true },
+                getPageCount = function() return 5 end,
+                findAllText = function(_, query)
+                    search_queries[#search_queries + 1] = query
+                    return {
+                        {
+                            start = 2,
+                            matched_text = "needle phrase",
+                            prev_text = "before",
+                            next_text = "after",
+                        },
+                    }
+                end,
+                getPageText = function(_, page)
+                    return page == 2 and "needle phrase appears on this prefetched page" or "other page"
+                end,
+            },
+        }
+        local querier = newQuerier(handler, ui)
+        local history = {
+            { role = "system", content = "System prompt" },
+            { role = "user", content = "Explain the selected text." },
+        }
+
+        local answer, err = querier:query(history, nil, {
+            use_stream_mode = false,
+            use_book_tools = true,
+            prefetch_book_search_query = "  needle\n  phrase  ",
+        })
+
+        assert.equal(nil, err)
+        assert.equal("Answer", answer)
+        assert.equal(1, #search_queries)
+        assert.equal("needle phrase", search_queries[1])
+        assert.equal(2, #history, "prefetched context must not enter canonical history")
+        local prefetched = false
+        for _, message in ipairs(queries[1]) do
+            if ASUtils.get_attr(message, "is_context")
+                and type(message.content) == "string"
+                and message.content:find("needle phrase appears on this prefetched page", 1, true) then
+                prefetched = true
+            end
+        end
+        assert.isTrue(prefetched, "first handler history should carry the prefetched page text")
+
+        local answer2, err2 = querier:query({
+            { role = "user", content = "Second question" },
+        }, nil, {
+            use_stream_mode = false,
+            use_book_tools = false,
+            prefetch_book_search_query = "needle phrase",
+        })
+
+        assert.equal(nil, err2)
+        assert.equal("Answer 2", answer2)
+        assert.equal(1, #search_queries,
+            "prefetch must stay off when local book tools are not enabled")
+    end),
+
     test("tool call count covers every tool and resets each turn", function()
         local restore_mcp = patchMcp(function()
             return true, "web result"

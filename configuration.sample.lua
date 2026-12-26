@@ -53,7 +53,7 @@ local CONFIGURATION = {
         -- Overrides for prompts in core/prompts.lua. Per prompt: text,
         -- system_prompt, user_prompt, order, show_on_main_popup,
         -- visible = false, include_book_metadata_context, use_book_tools,
-        -- show_suggestions. Placeholders: {user_input}, {highlight},
+        -- prefetch_book_search, show_suggestions. Placeholders: {user_input}, {highlight},
         -- {title}, {author}, {language}, {progress}, {chapter},
         -- {koreader_version}.
         -- prompts = {

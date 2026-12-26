@@ -926,6 +926,7 @@ function AssistantDialog:runPrompt(highlightedText, prompt_id, user_input, auto_
     koutil.tableGetValue(prompt_config, "use_websearch") or false,
     Prompts.isWebSearchEnabled(self.assistant.settings))
 
+  local prefetch_book_search_query = highlightedText
   highlightedText = highlightedText:gsub("\n", "\n\n") -- ensure newlines are doubled (LLM presumes markdown input)
 
   local user_content = self:_formatUserPrompt(koutil.tableGetValue(prompt_config, "user_prompt"), highlightedText, user_input or "")
@@ -937,6 +938,8 @@ function AssistantDialog:runPrompt(highlightedText, prompt_id, user_input, auto_
     system_prompt = system_prompt .. Prompts.assistant_prompts.suggestions_prompt
   end
   local book_tools_enabled = Prompts.resolveBookTools(prompt_config, false)
+  local prefetch_book_search = book_tools_enabled
+      and Prompts.resolvePrefetchBookSearch(prompt_config, false)
   system_prompt = Prompts.withBookToolsGuidance(system_prompt, book_tools_enabled)
   system_prompt = Prompts.withResponseLanguage(system_prompt, language)
 
@@ -964,6 +967,7 @@ function AssistantDialog:runPrompt(highlightedText, prompt_id, user_input, auto_
       use_websearch = prompt_config.use_websearch
           and self.assistant.settings:readSetting("use_websearch", "none") or "none",
       use_book_tools = book_tools_enabled,
+      prefetch_book_search_query = prefetch_book_search and prefetch_book_search_query or nil,
       include_book_metadata_context = include_metadata
           and self.assistant.settings:readSetting("prepend_book_metadata", true) or false,
       book_toc_up_to_current_position = include_metadata,

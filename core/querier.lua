@@ -378,6 +378,11 @@ function Querier:query(message_history, title, opts)
         or query_option.include_book_metadata_context
     local book_context = wants_book_context and BookTools.capture(self.assistant) or nil
     query_option.use_book_tools = query_option.use_book_tools and book_context ~= nil
+    local prefetched_book_search_text
+    if book_context and query_option.use_book_tools then
+        prefetched_book_search_text = BookTools.getPrefetchedSearchContext(
+            book_context, opts.prefetch_book_search_query)
+    end
     local query_history = message_history
     if book_context then
         local request_context = BookTools.getRequestContext(
@@ -387,7 +392,8 @@ function Querier:query(message_history, title, opts)
             query_option.use_book_tools)
         local context_message = {
             role = "user",
-            content = request_context.text,
+            content = request_context.text
+                .. (prefetched_book_search_text and "\n\n" .. prefetched_book_search_text or ""),
         }
         ASUtils.set_attr(context_message, "is_context", true)
         query_history = {}
@@ -510,7 +516,7 @@ function Querier:query(message_history, title, opts)
     -- the per-turn tool_call_count shown in the stream status row.
     local tool_call_count = 0
     local invalid_tool_rounds = 0
-    local book_text_calls = 0
+    local book_text_calls = prefetched_book_search_text and 1 or 0
 
     local function executeTools(tool_calls_array, web_search_count)
         local err
