@@ -22,40 +22,6 @@ local CONFIGURATION = {
             base_url = "https://api.deepseek.com/v1",
             api_key = "your-deepseek-api-key",
         },
-        openai_openrouter = {
-            display_name = "OpenRouter",
-            model = "openrouter/free",
-            base_url = "https://openrouter.ai/api/v1",
-            api_key = "your-openrouter-api-key",
-            model_parameters = {},
-        },
-        openai_grok = {
-            display_name = "Grok (xAI)",
-            model = "grok-4-latest",
-            base_url = "https://api.x.ai/v1",
-            api_key = "your-grok-api-key",
-        },
-        openai_perplexity = {
-            display_name = "Perplexity",
-            visible = false,
-            model = "sonar-pro",
-            base_url = "https://api.perplexity.ai",
-            api_key = "pplx-your-api-key",
-        },
-        openai_ollama = {
-            display_name = "Ollama (local)",
-            visible = false,
-            model = "your-preferred-model",
-            base_url = "your-ollama-api-endpoint", -- e.g. "http://localhost:11434/v1"
-            api_key = "ollama",
-        },
-        anthropic = {
-            visible = true,
-            model = "claude-3-5-haiku-latest",
-            base_url = "https://api.anthropic.com/v1",
-            api_key = "your-anthropic-api-key",
-            -- additional_parameters.max_tokens is required by this API.
-        },
         gemini = {
             model = "gemini-flash-latest",
             base_url = "https://generativelanguage.googleapis.com/v1beta/models/",
@@ -71,8 +37,10 @@ local CONFIGURATION = {
     },
 
     -- MCP web-search servers by url; optional display_name, headers, tools.
-    -- Servers can also be added in Settings -> WebSearch API.
+    -- Prefer configuring servers in Settings -> WebSearch API; file entries
+    -- are only needed for servers the UI cannot store.
     mcp_servers = {
+        -- exa = { url = "https://mcp.exa.ai/mcp" },
     },
 
     features = {
@@ -88,11 +56,11 @@ local CONFIGURATION = {
         -- show_suggestions. Placeholders: {user_input}, {highlight},
         -- {title}, {author}, {language}, {progress}, {chapter},
         -- {koreader_version}.
-        prompts = {
-        },
+        -- prompts = {
+        -- },
 
-        book_level_prompts = {
-        },
+        -- book_level_prompts = {
+        -- },
 
         -- Optional overrides: recap_config {system_prompt, user_prompt},
         -- xray_config {max_book_text_calls}.
